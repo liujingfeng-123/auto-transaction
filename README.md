@@ -60,8 +60,8 @@
 
 ```bash
 # 克隆项目
-git clone <repository-url>
-cd autoPayment
+git clone https://github.com/liujingfeng-123/auto-transaction.git
+cd auto-transaction
 
 # 安装依赖
 pip install -r requirements.txt
