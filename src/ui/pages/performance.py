@@ -81,10 +81,10 @@ def generate_mock_performance_data(initial_capital: float) -> Dict:
     # Simulate a moderately successful strategy
     np.random.seed(42)
     
-    # Daily returns with slight positive drift
-    daily_returns = np.random.normal(0.001, 0.02, days)
+    # Daily returns with slight positive drift (one return per day transition)
+    daily_returns = np.random.normal(0.001, 0.02, days - 1)
     
-    # Calculate portfolio values
+    # Calculate portfolio values (one per date)
     portfolio_values = [initial_capital]
     for r in daily_returns:
         new_value = portfolio_values[-1] * (1 + r)
@@ -146,6 +146,14 @@ def show():
         
         # Sort transactions by date
         sorted_transactions = sorted(transactions, key=lambda x: x['date'])
+        
+        # Add initial date (one day before first transaction, or today if no transactions)
+        if sorted_transactions:
+            first_date = sorted_transactions[0]['date']
+            initial_date = first_date - timedelta(days=1) if hasattr(first_date, '__sub__') else first_date
+            dates.append(initial_date)
+        else:
+            dates.append(date.today())
         
         running_value = initial_capital
         for txn in sorted_transactions:

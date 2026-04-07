@@ -2,7 +2,7 @@
 Home/Dashboard page component for Streamlit web interface.
 
 Displays:
-- Portfolio summary (cash, positions, total value)
+- Portfolio summary (cash, positions, total value) with real-time prices
 - Key performance metrics
 - Recent transactions
 - Market overview
@@ -17,6 +17,7 @@ from src.trading.paper_trader import PaperTrader
 from src.performance.metrics import calculate_total_return, calculate_max_drawdown
 from src.performance.report import generate_equity_curve, generate_drawdown_curve
 from src.utils.logger import get_logger
+from src.data.realtime_service import is_trading_hours
 
 logger = get_logger(__name__)
 
@@ -45,6 +46,28 @@ def get_trader() -> PaperTrader:
     return st.session_state.trader
 
 
+def get_position_prices(trader: PaperTrader) -> Dict[str, float]:
+    """
+    Get current prices for positions (realtime if available, else avg_cost).
+    
+    Args:
+        trader: PaperTrader instance
+        
+    Returns:
+        Dict mapping symbol to current price
+    """
+    prices = {}
+    realtime_quotes = st.session_state.get("realtime_quotes", {})
+    
+    for symbol, position in trader.positions.items():
+        if symbol in realtime_quotes and realtime_quotes[symbol].get("price", 0) > 0:
+            prices[symbol] = realtime_quotes[symbol]["price"]
+        else:
+            prices[symbol] = position.avg_cost
+    
+    return prices
+
+
 def show():
     """
     Display the home/dashboard page.
@@ -63,12 +86,15 @@ def show():
     initial_capital = settings.capital.initial_capital
     current_cash = trader.cash
     
-    # Get position values (using avg cost as fallback for market price)
-    position_values = {}
-    for symbol, position in trader.positions.items():
-        position_values[symbol] = position.avg_cost
+    # Get position values with realtime prices if available
+    position_prices = get_position_prices(trader)
+    total_portfolio_value = trader.get_portfolio_value(position_prices)
     
-    total_portfolio_value = trader.get_portfolio_value(position_values)
+    # Calculate position market value
+    position_market_value = sum(
+        pos.shares * position_prices.get(symbol, pos.avg_cost)
+        for symbol, pos in trader.positions.items()
+    )
     
     # Create metrics in columns
     col1, col2, col3, col4 = st.columns(4)

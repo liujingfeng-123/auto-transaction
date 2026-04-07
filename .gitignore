@@ -34,7 +34,8 @@ ENV/
 *~
 
 # Project Specific
-data/
+# Root data directory (DB, cache) - NOT src/data/ module
+/data/
 logs/
 .streamlit/
 .pytest_cache/

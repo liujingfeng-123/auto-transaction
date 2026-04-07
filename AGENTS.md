@@ -6,7 +6,7 @@
 
 ## OVERVIEW
 
-A股量化交易模拟系统 - A-share quantitative trading system for learning strategies. Paper trading with T+1 constraints, SQLite persistence, Streamlit web UI.
+A股量化交易模拟系统 - A-share quantitative trading system for learning strategies. Paper trading with T+1 constraints, SQLite persistence, Streamlit web UI, real-time market data support.
 
 ## STRUCTURE
 
@@ -20,7 +20,7 @@ auto-transaction/
 │   ├── risk/           # Stop-loss, position sizing, circuit breaker
 │   ├── trading/        # PaperTrader engine (T+1, round lot constraints)
 │   ├── screening/      # Stock filtering, technical indicators, ranking
-│   ├── data/           # Data downloader, database, cache, validator
+│   ├── data/           # Data downloader, database, cache, validator, realtime
 │   ├── performance/    # Metrics calculation, backtest reports
 │   └── ui/             # Streamlit pages (home, positions, signals, etc.)
 │   └── utils/          # Logger, exceptions
@@ -39,6 +39,8 @@ auto-transaction/
 | Stock screening | `src/screening/initial_filter.py` | Multi-factor filtering |
 | Technical indicators | `src/screening/technical_indicators.py` | RSI, MACD, Bollinger, etc. |
 | Data download | `src/data/downloader.py` | AkShare API, rate limiting |
+| **Real-time quotes** | `src/data/realtime_service.py` | AkShare real-time API, 5s cache |
+| **Trading scheduler** | `src/data/scheduler.py` | Auto-update during trading hours |
 | UI pages | `src/ui/pages/` | 5 Streamlit pages (home, positions, signals, performance, config) |
 | Test fixtures | `tests/conftest.py` | Mock AkShare, temp DB, sample configs |
 
@@ -52,6 +54,9 @@ auto-transaction/
 | `StopLossManager` | Class | `src/risk/stop_loss.py:65` | Fixed/trailing stop-loss management |
 | `get_settings()` | Function | `config/settings.py:261` | Singleton config accessor |
 | `rank_stocks()` | Function | `src/screening/ranking.py:177` | Multi-factor stock ranking |
+| `get_realtime_quotes_batch()` | Function | `src/data/realtime_service.py:154` | Batch real-time quotes with cache |
+| `is_trading_hours()` | Function | `src/data/realtime_service.py:68` | Check A-share trading hours |
+| `MarketDataScheduler` | Class | `src/data/scheduler.py:37` | Background data update scheduler |
 
 ## CONVENTIONS
 
@@ -61,6 +66,7 @@ auto-transaction/
 - **A-share constraints**: 100-share minimum lot, T+1 rule enforced
 - **Chinese/English bilingual** docstrings and comments
 - **pytest markers**: `@pytest.mark.slow`, `@pytest.mark.integration`, `@pytest.mark.unit`, `@pytest.mark.smoke`
+- **Real-time data**: Auto-refresh during trading hours (9:30-11:30, 13:00-15:00), 10s interval
 
 ## ANTI-PATTERNS (THIS PROJECT)
 
@@ -73,7 +79,7 @@ auto-transaction/
 
 ```bash
 pip install -r requirements.txt    # Install dependencies
-streamlit run app.py                # Launch web UI
+streamlit run app.py                # Launch web UI (auto-refresh during trading hours)
 pytest tests/                       # Run all tests
 pytest tests/ -m smoke              # Run smoke tests only
 pytest tests/ --cov=src             # Run with coverage
@@ -85,3 +91,5 @@ pytest tests/ --cov=src             # Run with coverage
 - Environment config: copy `.env.example` to `.env` and set `APP_*` variables
 - Coverage reports generated to `htmlcov/` directory
 - Verification scripts (`tests/verify_*.py`) are manual check tools, not pytest tests
+- **Real-time data**: First load takes 30-60s (downloads all A-share stocks), subsequent loads use 5s cache
+- **Auto-refresh**: Only active during trading hours; toggle via checkbox in UI
